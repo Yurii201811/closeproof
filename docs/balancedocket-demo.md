@@ -83,6 +83,24 @@ The no-model fallback preserves the deterministic review but does not replace
 GPT-5.6's material competition role. Neither path performs an ERP write or
 accounting action.
 
+### Run the installed CLI outside the checkout
+
+The Python package includes the synthetic June ledger, invoice text and policy.
+In an activated virtual environment, install the package from the repository
+root with `python -m pip install .` or install a locally built wheel. Then open
+a writable directory and run the command below.
+
+```bash
+accounting-agent closeproof-demo --resume
+```
+
+The first run builds the case in `.local/closeproof-demo` under the current
+directory. Repeat the command from the same directory to verify and reopen
+the saved review. Use `--output PATH` to select another directory. An explicit
+`--fixture PATH` selects a directory of synthetic inputs for a new case and
+still has to reproduce the pinned snapshot. Reopening a saved case uses the
+saved evidence. The visual reviewer and launch scripts require the checkout.
+
 ### Run the deterministic demo manually
 
 Prerequisites: Python 3.11+, Node.js 20.19+ or 22.12+, and npm.

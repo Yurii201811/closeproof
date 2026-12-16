@@ -36,9 +36,7 @@ from .integrity import (
 )
 
 
-DEFAULT_CLOSEPROOF_FIXTURE = Path(
-    "fixtures/closeproof/nordix_services_june_2026"
-)
+DEFAULT_CLOSEPROOF_FIXTURE = Path(__file__).with_name("nordix_services_june_2026")
 DEFAULT_CLOSEPROOF_OUTPUT = Path(".local/closeproof-demo")
 OUTPUT_OWNER_FILENAME = ".closeproof-output.json"
 OUTPUT_OWNER_SCHEMA_VERSION = "closeproof-output-owner-v1"

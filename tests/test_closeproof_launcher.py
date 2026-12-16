@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import chdir, redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -72,6 +72,25 @@ class CloseProofLauncherTests(unittest.TestCase):
                 serve.assert_called_once()
             self.assertEqual(before, _saved_bytes(output))
             self.assertEqual(original, service.workpaper())
+
+    def test_first_run_outside_checkout_uses_bundled_inputs_unless_overridden(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, chdir(directory):
+            args = ["closeproof-demo", "--resume"]
+            error = StringIO()
+            with redirect_stderr(error):
+                self.assertEqual(1, cli_main([*args, "--fixture", "missing-demo"]))
+            self.assertIn("missing-demo", error.getvalue())
+            output = Path(".local/closeproof-demo")
+            self.assertFalse(output.exists())
+
+            with redirect_stdout(StringIO()):
+                self.assertEqual(0, cli_main(args))
+            manifest = json.loads((output / "manifest.json").read_text())
+            self.assertEqual(3, len(manifest["inputs"]))
+            for source in manifest["inputs"].values():
+                self.assertTrue(Path(source).is_file(), source)
+            self.assertEqual(0, manifest["external_calls"])
+            self.assertEqual(0, manifest["erp_writes"])
 
     def test_resume_creates_a_new_case_then_reopens_it_without_reading_fixtures(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -41,6 +41,10 @@ and open [port 4187](http://127.0.0.1:4187). Each port uses a separate directory
 by default. See [saved reviews](docs/balancedocket-demo.md#saved-reviews) for how
 to choose a fresh directory or recover after a failed check.
 
+For a [command-line demo](docs/balancedocket-demo.md#run-the-installed-cli-outside-the-checkout),
+the installed Python package includes all three synthetic inputs. Run
+`accounting-agent closeproof-demo --resume` from any writable directory.
+
 ## How the review works
 
 | Stage | Responsibility |

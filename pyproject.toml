@@ -21,6 +21,11 @@ accounting-agent = "accounting_agent.cli:main"
 
 [tool.setuptools.package-data]
 accounting_agent = ["static/*.css", "static/*.svg", "static/*.txt"]
+"accounting_agent.closeproof" = [
+  "nordix_services_june_2026/general_ledger.csv",
+  "nordix_services_june_2026/invoice_INV-4821.txt",
+  "nordix_services_june_2026/policy.txt",
+]
 
 [tool.setuptools.packages.find]
 include = ["accounting_agent*"]
