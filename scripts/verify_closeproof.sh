@@ -8,7 +8,7 @@ cd "$repo_root"
 verification_dir="$(mktemp -d)"
 trap 'rm -rf -- "$verification_dir"' EXIT
 python3 -m accounting_agent.cli closeproof-demo --output "$verification_dir"
-python3 -m unittest tests.test_closeproof
+python3 -m unittest tests.test_closeproof tests.test_closeproof_media
 npm --prefix apps/closeproof-web test
 npm --prefix apps/closeproof-web run build
 diff -qr apps/closeproof-web/dist plugins/closeproof/assets/web

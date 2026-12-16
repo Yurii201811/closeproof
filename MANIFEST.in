@@ -1,0 +1,29 @@
+# Run python3 -m unittest discover -s tests from the unpacked source archive.
+# Keep the default test discovery and include shared helpers.
+include tests/__init__.py
+include tests/permit_approval_helpers.py
+
+# Synthetic CLI inputs and originals checked against the packaged static files.
+include fixtures/bank_reconciliation/bank_transactions.json
+include fixtures/bank_reconciliation/open_items.json
+include fixtures/microsoft365_intake/acme_invoice_001.txt
+include fixtures/microsoft365_intake/acme_invoice_001_hash_copy.txt
+include fixtures/microsoft365_intake/acme_invoice_001_metadata_duplicate.txt
+include fixtures/microsoft365_intake/beta_receipt_002.txt
+include fixtures/supplier_invoices/01_normal_25_vat.json
+include fixtures/supplier_invoices/02_possible_duplicate_invoice.json
+include fixtures/supplier_invoices/03_unknown_supplier.json
+include fixtures/supplier_invoices/04_changed_bank_details.json
+include fixtures/supplier_invoices/05_uncertain_vat_extraction.json
+include tokens.css
+include favicon.svg
+
+# These tests run in the full checkout and need the frontend, launcher,
+# repository settings or presentation assets.
+exclude tests/test_closeproof_frontend_contract.py
+exclude tests/test_closeproof_launcher.py
+exclude tests/test_closeproof_media.py
+exclude tests/test_repository_safety.py
+exclude tests/test_video_verifier.py
+exclude tests/test_voiceover_track_builder.py
+exclude tests/test_voiceover_verifier.py

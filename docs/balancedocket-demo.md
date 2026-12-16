@@ -218,6 +218,11 @@ and retain the returned session ID for the submission.
 
 ## Verification and submission material
 
+From the root of an unpacked Python source distribution, run
+`python3 -m unittest discover -s tests` to test the package with the included
+synthetic fixtures. The full Git checkout also tests the launcher, frontend,
+repository settings and demo media.
+
 Install the frontend dependencies with `npm --prefix apps/closeproof-web ci` before running the verification script.
 
 ### Verify BalanceDocket
@@ -232,7 +237,7 @@ review and workpaper remain available.
 Or run the layers separately:
 
 ```bash
-python3 -m unittest tests.test_closeproof
+python3 -m unittest tests.test_closeproof tests.test_closeproof_media
 npm --prefix apps/closeproof-web test
 npm --prefix apps/closeproof-web run build
 python3 -m unittest discover

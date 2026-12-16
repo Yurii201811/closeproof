@@ -20,6 +20,16 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Test unpacked Python source distribution
+        if: matrix.python-version == '3.13'
+        run: |
+          python -m pip install build
+          archive_dir="$(mktemp -d)"
+          python -m build --sdist --outdir "$archive_dir"
+          tar -xzf "$archive_dir"/*.tar.gz -C "$archive_dir" --strip-components=1
+          cd "$archive_dir"
+          test -f tests/test_closeproof.py
+          python -m unittest discover -s tests -v
       - name: Install package
         run: python -m pip install -e .
       - name: Run unit tests
