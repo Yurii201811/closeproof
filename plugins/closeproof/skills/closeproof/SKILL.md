@@ -28,9 +28,12 @@ authority.
 
    `./scripts/run_closeproof_prebuilt.sh`
 
-   or generate the case without starting the server:
+   or prepare or resume the case without starting the server:
 
-   `python3 -m accounting_agent.cli closeproof-demo`
+   `python3 -m accounting_agent.cli closeproof-demo --resume`
+
+   Keep `--resume` to preserve previous decisions and advice. If the review is
+   already complete, inspect the current decision and export the workpaper.
 
 2. Inspect `.local/closeproof-demo/case.json` and report the snapshot SHA, close
    outcome, control results, exact allocation, and cited source IDs.
@@ -39,7 +42,11 @@ authority.
 
    `python3 -m accounting_agent.cli closeproof-advisory status`
 
-4. Prepare the citation-bound prompt, evidence packet, and response schema:
+4. Skip steps 4 and 5 unless the operator explicitly requests new advice,
+   including when the human decision is pending or stale. Preparing a request
+   replaces previous advice with a pending state and can make a decision stale.
+   For new advice, prepare the citation-bound prompt, evidence packet and
+   response schema with the following command.
 
    `python3 -m accounting_agent.cli closeproof-advisory prepare`
 

@@ -386,6 +386,20 @@ class CloseProofTests(unittest.TestCase):
             with self.assertRaisesRegex(AdvisoryError, "does not match"):
                 import_advisory(case, self._valid_advisory(case), reported_model="other-model")
 
+    def test_resume_keeps_completed_advice_while_a_human_decision_is_pending(self) -> None:
+        with tempfile.TemporaryDirectory() as output:
+            case = build_closeproof_demo(output_dir=output)
+            path = Path(output) / "case.json"
+            envelope = import_advisory(case, self._valid_advisory(case))
+            write_live_advisory(path, envelope)
+            saved = path.read_bytes()
+            log = StringIO()
+            with redirect_stdout(log):
+                self.assertEqual(0, cli_main(["closeproof-demo", "--resume", "--output", output]))
+            self.assertIn("Decision: pending", log.getvalue())
+            self.assertIn("Advisory: completed", log.getvalue())
+            self.assertEqual(saved, path.read_bytes())
+
     def test_advisory_envelope_rejects_incoherent_provider_provenance(self) -> None:
         with tempfile.TemporaryDirectory() as output:
             case = build_closeproof_demo(output_dir=output)

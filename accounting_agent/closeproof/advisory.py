@@ -581,7 +581,7 @@ def validate_advisory_envelope(case: dict[str, Any], envelope: dict[str, Any]) -
         raise AdvisoryError("advisory status is invalid", code="invalid_envelope")
     status = envelope["status"]
     provider = envelope["provider"]
-    if provider not in _PROVIDER_TRANSPORT:
+    if not isinstance(provider, str) or provider not in _PROVIDER_TRANSPORT:
         raise AdvisoryError("advisory provider is invalid", code="invalid_envelope")
     provenance = envelope["provenance"]
     provenance_fields = {

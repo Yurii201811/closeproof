@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import socket
 import stat
@@ -8,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -20,13 +23,114 @@ from scripts.run_closeproof_guarded import (
     _reserve_loopback_port,
     _run,
 )
+from accounting_agent.cli import main as cli_main
+from accounting_agent.closeproof.advisory import prepared_advisory_envelope, write_live_advisory
 from accounting_agent.closeproof.case import (
     OUTPUT_OWNER_FILENAME,
     build_closeproof_demo,
 )
+from accounting_agent.closeproof.decisions import CloseProofDecisionStore, DecisionError
+from accounting_agent.closeproof.server import CloseProofService
+
+
+def _saved_review(output: Path) -> CloseProofService:
+    case = build_closeproof_demo(output_dir=output)
+    events = output / "decision-events.jsonl"
+    CloseProofDecisionStore(case, events).record(
+        action="request_evidence",
+        rationale="Check the service period in this synthetic invoice.",
+        snapshot_sha256=case["snapshot_sha256"],
+        review_context_sha256=case["review_context_sha256"],
+        finding_id=case["finding_id"],
+    )
+    return CloseProofService(case_path=output / "case.json", events_path=events)
+
+
+def _saved_bytes(output: Path) -> dict[str, bytes]:
+    return {file.name: file.read_bytes() for file in output.iterdir()}
 
 
 class CloseProofLauncherTests(unittest.TestCase):
+    def test_restarting_the_launcher_keeps_the_same_decision_and_workpaper(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "demo"
+            service = _saved_review(output)
+            original = service.workpaper()
+            before = _saved_bytes(output)
+            with socket.socket() as probe:
+                probe.bind(("127.0.0.1", 0))
+                port = probe.getsockname()[1]
+            args = argparse.Namespace(
+                output=str(output),
+                port=port,
+                web_root="plugins/closeproof/assets/web",
+                build_source=False,
+            )
+            # Run the actual CLI and stop immediately before handing off to the server.
+            with patch("scripts.run_closeproof_guarded.os.execv") as serve:
+                _run(args)
+                serve.assert_called_once()
+            self.assertEqual(before, _saved_bytes(output))
+            self.assertEqual(original, service.workpaper())
+
+    def test_resume_creates_a_new_case_then_reopens_it_without_reading_fixtures(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "demo"
+            args = ["closeproof-demo", "--output", str(output), "--resume"]
+            log = StringIO()
+            with redirect_stdout(log):
+                self.assertEqual(0, cli_main(args))
+                before = _saved_bytes(output)
+                self.assertEqual(0, cli_main([*args, "--fixture", str(output / "unused")]))
+            self.assertIn("synthetic golden case built", log.getvalue())
+            self.assertIn("saved review resumed", log.getvalue())
+            self.assertIn("Decision: pending", log.getvalue())
+            self.assertEqual(before, _saved_bytes(output))
+
+    def test_resume_preserves_a_stale_decision_and_changed_advisory_context(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            service = _saved_review(output)
+            write_live_advisory(output / "case.json", prepared_advisory_envelope(service.case))
+            before = _saved_bytes(output)
+            log = StringIO()
+            with redirect_stdout(log):
+                self.assertEqual(0, cli_main(["closeproof-demo", "--output", directory, "--resume"]))
+            self.assertIn("Decision: stale", log.getvalue())
+            self.assertIn("Advisory: running", log.getvalue())
+            self.assertEqual(before, _saved_bytes(output))
+            with self.assertRaisesRegex(DecisionError, "stale"):
+                service.workpaper()
+
+    def test_resume_does_not_replace_incomplete_or_inconsistent_state(self) -> None:
+        for item in ("missing_pdf", "wrong_pdf", "context", "provider", "decision", "head", "manifest"):
+            with self.subTest(item=item), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                service = _saved_review(output)
+                invoice = output / "invoice_INV-4821.pdf"
+                if item == "missing_pdf":
+                    invoice.unlink()
+                elif item == "wrong_pdf":
+                    invoice.write_bytes(b"changed synthetic invoice")
+                elif item == "context":
+                    case = {**service.case, "review_context_sha256": "0" * 64}
+                    (output / "case.json").write_text(json.dumps(case), encoding="utf-8")
+                elif item == "provider":
+                    service.case["advisory"]["provider"] = []
+                    (output / "case.json").write_text(json.dumps(service.case), encoding="utf-8")
+                elif item == "decision":
+                    (output / "decision-events.jsonl").write_text("incomplete", encoding="utf-8")
+                elif item == "head":
+                    (output / "decision-events.jsonl.head.json").unlink()
+                else:
+                    (output / "manifest.json").unlink()
+                before = _saved_bytes(output)
+                error = StringIO()
+                with redirect_stderr(error):
+                    self.assertEqual(1, cli_main(["closeproof-demo", "--output", directory, "--resume"]))
+                self.assertIn("new --output directory", error.getvalue())
+                self.assertEqual(before, _saved_bytes(output))
+
     def test_direct_script_entrypoint_can_import_the_repository_package(self) -> None:
         with tempfile.TemporaryDirectory() as output, socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))

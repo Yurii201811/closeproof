@@ -4,7 +4,10 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-python3 -m accounting_agent.cli closeproof-demo
+# Exercise fresh generation without resetting the reviewer's saved case.
+verification_dir="$(mktemp -d)"
+trap 'rm -rf -- "$verification_dir"' EXIT
+python3 -m accounting_agent.cli closeproof-demo --output "$verification_dir"
 python3 -m unittest tests.test_closeproof
 npm --prefix apps/closeproof-web test
 npm --prefix apps/closeproof-web run build

@@ -25,6 +25,26 @@ stores it in `.local/closeproof-demo-$CLOSEPROOF_PORT` (for example,
 and advisory case path. `CLOSEPROOF_OUTPUT` may be used to choose a different
 dedicated directory explicitly.
 
+### Saved reviews
+
+Both launchers use `closeproof-demo --resume`. The first launch creates the example.
+On restart, the launcher checks the saved snapshot, invoice PDF, advisory context
+and decision log. A current decision still opens the same workpaper. A change in
+advice can make the previous decision stale, in which case a new human decision
+is required before export. Unsubmitted text is lost on page reload.
+
+If a check fails, keep the original files together. Restore the complete directory
+from a known good copy if you have one. To run a separate example without touching
+the old files, choose a new directory.
+
+```bash
+CLOSEPROOF_OUTPUT=.local/second-review ./scripts/run_closeproof_prebuilt.sh
+```
+
+**The direct command `closeproof-demo` without `--resume` starts over.** It resets
+the decision log and advisory state in its output directory. Stop the server and
+save a copy of any workpaper you need before using that command deliberately.
+
 ### Install the optional Codex plugin
 
 The local reviewer works without a plugin or an OpenAI account. To add the
@@ -68,7 +88,7 @@ accounting action.
 Prerequisites: Python 3.11+, Node.js 20.19+ or 22.12+, and npm.
 
 ```bash
-python3 -m accounting_agent.cli closeproof-demo
+python3 -m accounting_agent.cli closeproof-demo --resume
 npm --prefix apps/closeproof-web ci
 npm --prefix apps/closeproof-web run build
 python3 -m accounting_agent.cli closeproof-serve
@@ -87,7 +107,7 @@ does not require an OpenAI account. It writes only ignored local artifacts under
 - `decision-events.jsonl` and its chain head — created only after a human action.
 
 The exact control result is SEK 5,260.27 June expense and SEK 114,739.73 prepaid
-asset from 16 of 365 inclusive service days. The generated case starts with the
+asset from 16 of 365 inclusive service days. A newly generated case starts with the
 advisory `not_requested`; it contains no fixture or simulated model response.
 
 ### Add GPT-5.6 advice with your existing Codex sign-in
@@ -97,7 +117,13 @@ GPT-5.6 access included with the operator's eligible plan allowance. It does not
 need a separate API key or API billing account. Plan availability, rate limits,
 and usage terms still apply; subscription-backed use is not universally free.
 
-The advisory commands are:
+Use `status` to inspect saved advice. Only run `prepare` when requesting
+new advice. It replaces any completed advice with a pending state, even if
+you have yet to record a human decision. If a decision already exists, a
+changed advisory context makes it stale.
+
+The commands below are alternatives for the steps you need. Choose a single
+provider route for new advice.
 
 ```bash
 python3 -m accounting_agent.cli closeproof-advisory status
@@ -177,6 +203,9 @@ and retain the returned session ID for the submission.
 Install the frontend dependencies with `npm --prefix apps/closeproof-web ci` before running the verification script.
 
 ### Verify BalanceDocket
+
+Verification builds a separate case in a temporary directory so your saved
+review and workpaper remain available.
 
 ```bash
 ./scripts/verify_closeproof.sh

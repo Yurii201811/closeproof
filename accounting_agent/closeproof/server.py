@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import mimetypes
@@ -24,6 +25,7 @@ from .advisory import (
     validate_advisory_envelope,
     write_live_advisory,
 )
+from .case import validate_closeproof_output_directory
 from .decisions import CloseProofDecisionStore, DecisionError
 
 
@@ -190,6 +192,24 @@ class CloseProofService:
         with self._mutation_lock:
             self._reload_case_from_disk_unlocked()
             return self.decisions.workpaper()
+
+
+def resume_closeproof_demo(output_dir: str | Path) -> dict[str, Any] | None:
+    """Return the verified saved review, or None for a new or empty directory."""
+
+    output = validate_closeproof_output_directory(output_dir)
+    case_path = output / "case.json"
+    if not case_path.exists():
+        return None
+    service = CloseProofService(
+        case_path=case_path, events_path=output / "decision-events.jsonl"
+    )
+    case = service.case_payload()
+    with (output / "invoice_INV-4821.pdf").open("rb") as handle:
+        invoice_sha256 = hashlib.file_digest(handle, "sha256").hexdigest()
+    if invoice_sha256 != case["evidence"]["sources"]["invoice_pdf"]:
+        raise CloseProofServerError("saved invoice PDF does not match the case evidence")
+    return case
 
 
 def serve_closeproof(

@@ -53,7 +53,11 @@ from accounting_agent.closeproof import (
     validate_advisory_envelope,
     write_live_advisory,
 )
-from accounting_agent.closeproof.server import CloseProofServerError, serve_closeproof
+from accounting_agent.closeproof.server import (
+    CloseProofServerError,
+    resume_closeproof_demo,
+    serve_closeproof,
+)
 
 
 DEFAULT_FIXTURES = Path("fixtures/supplier_invoices")
@@ -223,10 +227,16 @@ def main(argv: list[str] | None = None) -> int:
 
     closeproof_demo = subparsers.add_parser(
         "closeproof-demo",
-        help="Build the deterministic synthetic BalanceDocket golden case.",
+        help="Build a fresh BalanceDocket case. Use --resume to keep a saved review.",
+        description="Without --resume, rebuilding the synthetic case resets its decisions and advice.",
     )
     closeproof_demo.add_argument("--fixture", type=Path, default=DEFAULT_CLOSEPROOF_FIXTURE)
     closeproof_demo.add_argument("--output", type=Path, default=DEFAULT_CLOSEPROOF_OUTPUT)
+    closeproof_demo.add_argument(
+        "--resume",
+        action="store_true",
+        help="Verify and reopen existing state. Build from the fixture only in a new or empty directory.",
+    )
 
     closeproof_advisory = subparsers.add_parser(
         "closeproof-advisory",
@@ -481,14 +491,29 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "closeproof-demo":
         try:
-            case = build_closeproof_demo(fixture_dir=args.fixture, output_dir=args.output)
+            case = resume_closeproof_demo(args.output) if args.resume else None
+            resumed = case is not None
+            if case is None:
+                case = build_closeproof_demo(fixture_dir=args.fixture, output_dir=args.output)
         except (OSError, ValueError) as exc:
             print(f"BalanceDocket demo failed: {exc}", file=sys.stderr)
+            if args.resume:
+                print("Keep the saved files and choose a new --output directory for a fresh review.", file=sys.stderr)
             return 1
         calculation = case["finding"]["calculation"]
-        print("BalanceDocket synthetic golden case built")
+        if resumed:
+            print("BalanceDocket saved review resumed")
+            decision = case["decision"]
+            status = "pending"
+            if decision is not None:
+                status = "stale" if decision["stale"] else decision["label"]
+            print(f"Decision: {status}")
+            print(f"Advisory: {case['advisory']['status']}")
+        else:
+            print("BalanceDocket synthetic golden case built")
         print(f"Output: {args.output}")
-        print(f"Outcome: {case['outcome']}")
+        outcome_label = "Control outcome before human review" if resumed else "Outcome"
+        print(f"{outcome_label}: {case['outcome']}")
         print(f"Snapshot SHA-256: {case['snapshot_sha256']}")
         print(f"June expense: {calculation['current_period_expense_label']}")
         print(f"Prepaid asset: {calculation['prepaid_asset_label']}")

@@ -113,7 +113,9 @@ def _canonical_output_path(raw_output: str) -> Path:
 
         validate_closeproof_output_directory(output)
     except ValueError as exc:
-        raise LaunchError(str(exc)) from exc
+        raise LaunchError(
+            f"{exc}. Choose a new CLOSEPROOF_OUTPUT directory for a separate review."
+        ) from exc
     return output
 
 
@@ -179,6 +181,7 @@ def _run(args: argparse.Namespace) -> int:
                     "-m",
                     "accounting_agent.cli",
                     "closeproof-demo",
+                    "--resume",
                     "--output",
                     str(output),
                 ],

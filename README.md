@@ -32,9 +32,14 @@ cd closeproof
 3. Enter a rationale and approve, request evidence or reject the adjustment in the local demo.
 4. Download the workpaper and compare it with the [completed example](plugins/closeproof/assets/closeproof-completed.png).
 
-The launcher writes demo state to `.local/closeproof-demo`. To try a second case or
-use a different port, run `CLOSEPROOF_PORT=4187 ./scripts/run_closeproof_prebuilt.sh`
-and open [port 4187](http://127.0.0.1:4187). This uses a separate directory.
+**To continue a review**, stop the server with Ctrl-C and run the same launcher
+again. It checks the saved case, invoice and decision log in `.local/closeproof-demo`
+before reopening the review. An unsubmitted rationale stays in the browser only.
+
+**To try a different decision**, run `CLOSEPROOF_PORT=4187 ./scripts/run_closeproof_prebuilt.sh`
+and open [port 4187](http://127.0.0.1:4187). Each port uses a separate directory
+by default. See [saved reviews](docs/balancedocket-demo.md#saved-reviews) for how
+to choose a fresh directory or recover after a failed check.
 
 ## How the review works
 
@@ -59,7 +64,7 @@ npm --prefix apps/closeproof-web ci
 ./scripts/verify_closeproof.sh
 ```
 
-This runs the Python and web tests, builds the interface and compares it with the bundled copy.
+This generates a temporary case, runs the Python and web tests, builds the interface and compares it with the bundled copy. It leaves saved reviews in place.
 For changes to a control, include a synthetic case that demonstrates the calculation.
 Keep real invoices, client details and credentials out of the repository.
 
